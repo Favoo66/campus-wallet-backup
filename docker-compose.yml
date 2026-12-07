@@ -11,6 +11,7 @@ x-app-env: &app-env
 services:
   yb1:
     image: yugabytedb/yugabyte:2026.1.3.2-b1
+    user: root
     hostname: yb1
     command: bin/yugabyted start --base_dir=/home/yugabyte/yb_data --background=false
     ports: ["5433:5433", "15433:15433"]
@@ -19,6 +20,7 @@ services:
 
   yb2:
     image: yugabytedb/yugabyte:2026.1.3.2-b1
+    user: root
     hostname: yb2
     profiles: ["cluster"]
     command: bin/yugabyted start --join=yb1 --base_dir=/home/yugabyte/yb_data --background=false
@@ -27,6 +29,7 @@ services:
 
   yb3:
     image: yugabytedb/yugabyte:2026.1.3.2-b1
+    user: root
     hostname: yb3
     profiles: ["cluster"]
     command: bin/yugabyted start --join=yb1 --base_dir=/home/yugabyte/yb_data --background=false

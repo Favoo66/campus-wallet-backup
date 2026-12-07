@@ -1,0 +1,36 @@
+=== 0. CLUSTER & HEALTH ===
+ host | port | node_type | cloud  |   region    | zone  
+------+------+-----------+--------+-------------+-------
+ yb1  | 5433 | primary   | cloud1 | datacenter1 | rack1
+ yb2  | 5433 | primary   | cloud1 | datacenter1 | rack1
+ yb3  | 5433 | primary   | cloud1 | datacenter1 | rack1
+(3 rows)
+
+=== 1. CREATE ACCOUNTS ===
+Alice: {"account_id":"6b8c30e9-d421-459e-a6ae-54b187eb8bcb","owner_name":"Alice-CWFB-KAZIK-RUN01","balance":"1000.00","run_id":"CWFB-KAZIK-RUN01"}
+Bob: {"account_id":"5543bba7-2234-450a-9c68-89acc94ef340","owner_name":"Bob-CWFB-KAZIK-RUN01","balance":"100.00","run_id":"CWFB-KAZIK-RUN01"}
+=== 2. FIRST TRANSFER (25.00) ===
+Transfer: {"transfer_id":"79cc0ba4-5172-44ff-9f5c-bc6f188c5d31","run_id":"CWFB-KAZIK-RUN01","idempotency_key":"pay-CWFB-KAZIK-RUN01-001","from_account":"6b8c30e9-d421-459e-a6ae-54b187eb8bcb","to_account":"5543bba7-2234-450a-9c68-89acc94ef340","amount":"25.00","status":"RECEIPT_PENDING","receipt":{"file_id":"3c62a0a2-ba4a-4d05-a2dd-dfd8f5a2dc62","run_id":"CWFB-KAZIK-RUN01","owner_name":"wallet-service","original_name":"receipt-79cc0ba4-5172-44ff-9f5c-bc6f188c5d31.json","file_kind":"RECEIPT","transfer_id":"79cc0ba4-5172-44ff-9f5c-bc6f188c5d31","sha256":null,"size_bytes":null,"status":"PENDING"}}
+=== 3. BALANCES, LEDGER & RECEIPT STATUS ===
+=== 4. DOWNLOAD & HASH RECEIPT (ORIGINAL VS BACKUP) ===
+0ef802bec9172841cb80dbc0fcc783cfec8f2783088f655268b05527f62499be  receipt-original.json
+0ef802bec9172841cb80dbc0fcc783cfec8f2783088f655268b05527f62499be  receipt-backup.json
+{
+  "amount": "25.00",
+  "from_account": "6b8c30e9-d421-459e-a6ae-54b187eb8bcb",
+  "ledger": [
+    {
+      "account_id": "5543bba7-2234-450a-9c68-89acc94ef340",
+      "amount": "25.00",
+      "direction": "CREDIT"
+    },
+    {
+      "account_id": "6b8c30e9-d421-459e-a6ae-54b187eb8bcb",
+      "amount": "25.00",
+      "direction": "DEBIT"
+    }
+  ],
+  "run_id": "CWFB-KAZIK-RUN01",
+  "to_account": "5543bba7-2234-450a-9c68-89acc94ef340",
+  "transfer_id": "79cc0ba4-5172-44ff-9f5c-bc6f188c5d31"
+}

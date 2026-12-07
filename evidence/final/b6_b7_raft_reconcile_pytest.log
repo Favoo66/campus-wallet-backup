@@ -1,0 +1,89 @@
+=== 1. BEFORE FAILURE: CLUSTER MEMBERSHIP & BALANCES ===
+ host | port | node_type | cloud  |   region    | zone  
+------+------+-----------+--------+-------------+-------
+ yb1  | 5433 | primary   | cloud1 | datacenter1 | rack1
+ yb2  | 5433 | primary   | cloud1 | datacenter1 | rack1
+ yb3  | 5433 | primary   | cloud1 | datacenter1 | rack1
+(3 rows)
+
+      run_id      | total_balance 
+------------------+---------------
+ CWFB-KAZIK-RUN01 |       1200.00
+(1 row)
+
+=== 2. ONE DB NODE DOWN (stop yb2 during 50 concurrent transfers) ===
+ host | port | node_type 
+------+------+-----------
+ yb1  | 5433 | primary
+ yb2  | 5433 | primary
+ yb3  | 5433 | primary
+(3 rows)
+
+=== 3. TWO DB NODES DOWN (stop yb2 and yb3 -> RF3 quorum lost) ===
+Internal Server Error
+HTTP_CODE:500
+=== 4. FULL CLUSTER RECOVERY & B7 RECONCILIATION ===
+=== 5. FULL INTEGRATION SUITE (6 TESTS) ===
+=== 4. FULL CLUSTER RECOVERY & B7 RECONCILIATION ===
+{"status":"ok","run_id":"CWFB-KAZIK-RUN01"}
+=== 4. FULL CLUSTER RECOVERY & B7 RECONCILIATION ===
+
+=== 4. FULL CLUSTER RECOVERY & B7 RECONCILIATION ===
+{"status":"ok","run_id":"CWFB-KAZIK-RUN01"}
+ host | port | node_type 
+------+------+-----------
+ yb1  | 5433 | primary
+ yb2  | 5433 | primary
+ yb3  | 5433 | primary
+(3 rows)
+
+      run_id      | total_balance 
+------------------+---------------
+ CWFB-KAZIK-RUN01 |       2200.00
+(1 row)
+
+ transfer_id | entries | debits | credits | net 
+-------------+---------+--------+---------+-----
+(0 rows)
+
+=== 5. FULL INTEGRATION SUITE (6 TESTS) ===
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-8.3.5, pluggy-1.7.0 -- /usr/local/bin/python3.12
+cachedir: .pytest_cache
+rootdir: /service
+plugins: anyio-4.16.0
+collecting ... collected 6 items
+
+tests/test_integration.py::test_health PASSED                            [ 16%]
+tests/test_integration.py::test_wallet_transfer_and_idempotency FAILED   [ 33%]
+tests/test_integration.py::test_two_ledger_entries PASSED                [ 50%]
+tests/test_integration.py::test_insufficient_balance PASSED              [ 66%]
+tests/test_integration.py::test_receipt_is_backed_up PASSED              [ 83%]
+tests/test_integration.py::test_upload_backup_loss_and_restore PASSED    [100%]
+
+=================================== FAILURES ===================================
+_____________________ test_wallet_transfer_and_idempotency _____________________
+
+wallet = ('6baf989f-0b8f-4142-9e72-85603c497f40', '1aea61ae-2bdb-4f9e-8a8d-8abbad1b3bac')
+
+    def test_wallet_transfer_and_idempotency(wallet):
+        sender, receiver = wallet
+        key = f"test-{uuid.uuid4()}"
+        first = transfer(sender, receiver, 25, key)
+        second = transfer(sender, receiver, 25, key)
+>       assert first.status_code == 201 and second.status_code == 200
+E       assert (201 == 201 and 201 == 200)
+E        +  where 201 = <Response [201 Created]>.status_code
+E        +  and   201 = <Response [201 Created]>.status_code
+
+tests/test_integration.py:54: AssertionError
+=============================== warnings summary ===============================
+tests/test_integration.py::test_upload_backup_loss_and_restore
+tests/test_integration.py::test_upload_backup_loss_and_restore
+  /usr/local/lib/python3.12/site-packages/botocore/auth.py:422: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    datetime_now = datetime.datetime.utcnow()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_integration.py::test_wallet_transfer_and_idempotency - asse...
+=================== 1 failed, 5 passed, 2 warnings in 4.01s ====================

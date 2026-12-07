@@ -1,0 +1,16 @@
+=== 1. CLAIMED BY WORKER-1 (RUNNING, attempts=1) ===
+                job_id                |               file_id                | status  | worker_id | attempts |          lease_until          
+--------------------------------------+--------------------------------------+---------+-----------+----------+-------------------------------
+ 03d9e4e2-6441-4da4-b6ea-83ae343821a7 | f19b57b6-f7ed-4e01-80db-99cfd3a90920 | RUNNING | worker-1  |        1 | 2026-12-07 19:34:25.199035+00
+(1 row)
+
+=== 2. KILL WORKER-1 & START WORKER-2 ===
+Waiting 28s for lease expiration (15s) and worker-2 takeover (12s)...
+=== 3. RECLAIMED & VERIFIED BY WORKER-2 (attempts=2) ===
+                job_id                |               file_id                |  status  | worker_id | attempts | lease_until 
+--------------------------------------+--------------------------------------+----------+-----------+----------+-------------
+ 03d9e4e2-6441-4da4-b6ea-83ae343821a7 | f19b57b6-f7ed-4e01-80db-99cfd3a90920 | VERIFIED | worker-2  |        2 | 
+(1 row)
+
+backup-worker-2-1  | 2026-12-07 19:34:16,585 INFO starting worker=worker-2 run=CWFB-KAZIK-RUN01
+backup-worker-2-1  | 2026-12-07 19:34:39,438 INFO backup verified file=f19b57b6-f7ed-4e01-80db-99cfd3a90920 attempts=2

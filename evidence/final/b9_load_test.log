@@ -1,0 +1,6 @@
+=== LOAD TEST: CONCURRENCY=1, REQUESTS=50 ===
+{'requests': 50, 'concurrency': 1, 'seconds': 4.81, 'requests_per_second': 10.4, 'median_ms': 95.72, 'p95_ms': 107.08, 'errors': 0}
+=== LOAD TEST: CONCURRENCY=5, REQUESTS=50 ===
+{'requests': 50, 'concurrency': 5, 'seconds': 1.82, 'requests_per_second': 27.53, 'median_ms': 172.72, 'p95_ms': 212.26, 'errors': 0}
+=== LOAD TEST: CONCURRENCY=10, REQUESTS=50 ===
+{'requests': 50, 'concurrency': 10, 'seconds': 1.78, 'requests_per_second': 28.02, 'median_ms': 310.85, 'p95_ms': 537.18, 'errors': 0}

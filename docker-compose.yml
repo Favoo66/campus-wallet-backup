@@ -1,0 +1,90 @@
+x-app-env: &app-env
+  RUN_ID: ${RUN_ID:?set RUN_ID}
+  ADMIN_TOKEN: ${ADMIN_TOKEN:?set ADMIN_TOKEN}
+  DATABASE_URL: ${DATABASE_URL:-postgresql://yugabyte:yugabyte@yb1:5433/yugabyte}
+  S3_BUCKET: ${S3_BUCKET:?set S3_BUCKET}
+  S3_ENDPOINT_URL: ${S3_ENDPOINT_URL_INTERNAL:-http://minio:9000}
+  AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?set AWS_ACCESS_KEY_ID}
+  AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?set AWS_SECRET_ACCESS_KEY}
+  LEASE_SECONDS: ${LEASE_SECONDS:-15}
+
+services:
+  yb1:
+    image: yugabytedb/yugabyte:2026.1.3.2-b1
+    hostname: yb1
+    command: bin/yugabyted start --base_dir=/home/yugabyte/yb_data --background=false
+    ports: ["5433:5433", "15433:15433"]
+    volumes: ["yb1-data:/home/yugabyte/yb_data"]
+    restart: unless-stopped
+
+  yb2:
+    image: yugabytedb/yugabyte:2026.1.3.2-b1
+    hostname: yb2
+    profiles: ["cluster"]
+    command: bin/yugabyted start --join=yb1 --base_dir=/home/yugabyte/yb_data --background=false
+    volumes: ["yb2-data:/home/yugabyte/yb_data"]
+    restart: unless-stopped
+
+  yb3:
+    image: yugabytedb/yugabyte:2026.1.3.2-b1
+    hostname: yb3
+    profiles: ["cluster"]
+    command: bin/yugabyted start --join=yb1 --base_dir=/home/yugabyte/yb_data --background=false
+    volumes: ["yb3-data:/home/yugabyte/yb_data"]
+    restart: unless-stopped
+
+  # Open-source S3-compatible object store (community mirror of the final upstream release).
+  minio:
+    image: coollabsio/minio:RELEASE.2025-10-15T17-29-55Z
+    hostname: minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${AWS_ACCESS_KEY_ID:?set AWS_ACCESS_KEY_ID}
+      MINIO_ROOT_PASSWORD: ${AWS_SECRET_ACCESS_KEY:?set AWS_SECRET_ACCESS_KEY}
+    ports: ["9000:9000", "9001:9001"]
+    volumes: ["minio-data:/data"]
+    restart: unless-stopped
+
+  api:
+    build: .
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    environment: *app-env
+    ports: ["8000:8000"]
+    depends_on: [yb1, minio]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://localhost:8000/health')
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  backup-worker-1:
+    build: .
+    command: python -m app.worker
+    environment:
+      <<: *app-env
+      WORKER_ID: worker-1
+      WORKER_DELAY_SECONDS: ${WORKER_DELAY_SECONDS:-0}
+    depends_on: [yb1, minio]
+    restart: unless-stopped
+
+  backup-worker-2:
+    build: .
+    command: python -m app.worker
+    profiles: ["cluster"]
+    environment:
+      <<: *app-env
+      WORKER_ID: worker-2
+      WORKER_DELAY_SECONDS: ${WORKER_DELAY_SECONDS:-0}
+    depends_on: [yb1, minio]
+    restart: unless-stopped
+
+volumes:
+  yb1-data:
+  yb2-data:
+  yb3-data:
+  minio-data:

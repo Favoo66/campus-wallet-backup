@@ -7,3 +7,4 @@ backup-copy.txt
 restored-copy.txt
 receipt-original.json
 receipt-backup.json
+.DS_Store

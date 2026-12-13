@@ -1,0 +1,42 @@
+=== B8 redeploy | 2026-12-13T16:43:28Z | commit 1abf317 | RUN_ID=CWFB-KAZIK-RUN01 ===
+--- git working tree (empty = deployed code is exactly the committed code):
+?? scripts/demo_redeploy.sh
+?? scripts/demo_worker_lease.sh
+--- snapshot BEFORE
+accounts=24 total_balance=206580.00
+transfers=752
+ledger_entries=1504 net=0.00
+files=767 with_backup=767
+backup_jobs_verified=767
+oldest backed-up receipt: 3c62a0a2-ba4a-4d05-a2dd-dfd8f5a2dc62 0ef802bec9172841cb80dbc0fcc783cfec8f2783088f655268b05527f62499be
+
+--- docker compose down (named volumes are kept: no -v)
+ Container campus-wallet-backup-yb1-1 Removed 
+ Network campus-wallet-backup_default Removing 
+ Network campus-wallet-backup_default Removed 
+volumes still present:
+campus-wallet-backup_minio-data
+campus-wallet-backup_yb1-data
+campus-wallet-backup_yb2-data
+campus-wallet-backup_yb3-data
+
+--- docker compose up -d --build
+ Container campus-wallet-backup-backup-worker-1-1 Started 
+ Container campus-wallet-backup-backup-worker-2-1 Started 
+ Container campus-wallet-backup-api-1 Started 
+API healthy after 6 s (measured 9 s incl. build)
+{"status":"ok","run_id":"CWFB-KAZIK-RUN01"}
+
+--- snapshot AFTER
+accounts=24 total_balance=206580.00
+transfers=752
+ledger_entries=1504 net=0.00
+files=767 with_backup=767
+backup_jobs_verified=767
+RESULT: snapshots IDENTICAL -> data survived the redeploy
+old receipt backup sha256 catalogue=0ef802bec9172841cb80dbc0fcc783cfec8f2783088f655268b05527f62499be downloaded=0ef802bec9172841cb80dbc0fcc783cfec8f2783088f655268b05527f62499be -> MATCH
+
+--- security checks
+anonymous GET on bucket (expect 403): HTTP 403
+.env tracked by git (expect 0): 0
+.gitignore contains .env: yes

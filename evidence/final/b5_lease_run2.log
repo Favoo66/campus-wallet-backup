@@ -1,0 +1,75 @@
+=== B5 worker lease recovery | 2026-12-13T16:41:05Z | commit 1abf317 | LEASE_SECONDS=15 ===
+--- setup: both workers slowed down with WORKER_DELAY_SECONDS=12, only worker-1 running
+
+=== PART 1: worker-1 crashes (SIGKILL) in the middle of a job ===
+uploaded file_id=85a5bc0d-6af5-4a26-970f-e11e44d8d4ec
+  [t+0s] PENDING worker=- attempts=0 lease_until=- now=16:41:15
+  [t+1s] RUNNING worker=worker-1 attempts=1 lease_until=16:41:30 now=16:41:16
+  [t+1s] EVENT: docker compose kill backup-worker-1 (crash)
+  [t+1s] EVENT: backup-worker-2 started
+  [t+2s] RUNNING worker=worker-1 attempts=1 lease_until=16:41:30 now=16:41:16
+  [t+3s] RUNNING worker=worker-1 attempts=1 lease_until=16:41:30 now=16:41:18
+  [t+4s] RUNNING worker=worker-1 attempts=1 lease_until=16:41:30 now=16:41:19
+  [t+5s] RUNNING worker=worker-1 attempts=1 lease_until=16:41:30 now=16:41:20
+  [t+6s] RUNNING worker=worker-1 attempts=1 lease_until=16:41:30 now=16:41:21
+  [t+7s] RUNNING worker=worker-1 attempts=1 lease_until=16:41:30 now=16:41:22
+  [t+9s] RUNNING worker=worker-1 attempts=1 lease_until=16:41:30 now=16:41:24
+  [t+10s] RUNNING worker=worker-1 attempts=1 lease_until=16:41:30 now=16:41:25
+  [t+11s] RUNNING worker=worker-1 attempts=1 lease_until=16:41:30 now=16:41:26
+  [t+12s] RUNNING worker=worker-1 attempts=1 lease_until=16:41:30 now=16:41:27
+  [t+13s] RUNNING worker=worker-1 attempts=1 lease_until=16:41:30 now=16:41:28
+  [t+15s] RUNNING worker=worker-1 attempts=1 lease_until=16:41:30 now=16:41:30
+  [t+16s] RUNNING worker=worker-1 attempts=1 lease_until=16:41:30 now=16:41:31
+  [t+17s] RUNNING worker=worker-2 attempts=2 lease_until=16:41:47 now=16:41:32
+  [t+18s] RUNNING worker=worker-2 attempts=2 lease_until=16:41:47 now=16:41:33
+  [t+19s] RUNNING worker=worker-2 attempts=2 lease_until=16:41:47 now=16:41:34
+  [t+21s] RUNNING worker=worker-2 attempts=2 lease_until=16:41:47 now=16:41:36
+  [t+22s] RUNNING worker=worker-2 attempts=2 lease_until=16:41:47 now=16:41:37
+  [t+23s] RUNNING worker=worker-2 attempts=2 lease_until=16:41:47 now=16:41:38
+  [t+24s] RUNNING worker=worker-2 attempts=2 lease_until=16:41:47 now=16:41:39
+  [t+26s] RUNNING worker=worker-2 attempts=2 lease_until=16:41:47 now=16:41:40
+  [t+27s] RUNNING worker=worker-2 attempts=2 lease_until=16:41:47 now=16:41:42
+  [t+28s] RUNNING worker=worker-2 attempts=2 lease_until=16:41:47 now=16:41:43
+  [t+29s] VERIFIED worker=worker-2 attempts=2 lease_until=- now=16:41:44
+
+=== PART 2: worker-1 freezes (docker pause) mid-job and wakes up after worker-2 took over ===
+uploaded file_id=d383b999-44d9-4fec-bf1e-fbce48087f8a
+  [t+0s] PENDING worker=- attempts=0 lease_until=- now=16:41:51
+  [t+1s] PENDING worker=- attempts=0 lease_until=- now=16:41:52
+  [t+2s] RUNNING worker=worker-1 attempts=1 lease_until=16:42:07 now=16:41:53
+  [t+2s] EVENT: docker compose pause backup-worker-1 (frozen, still thinks it owns the job)
+  [t+2s] EVENT: backup-worker-2 started
+  [t+3s] RUNNING worker=worker-1 attempts=1 lease_until=16:42:07 now=16:41:53
+  [t+4s] RUNNING worker=worker-1 attempts=1 lease_until=16:42:07 now=16:41:55
+  [t+5s] RUNNING worker=worker-1 attempts=1 lease_until=16:42:07 now=16:41:56
+  [t+6s] RUNNING worker=worker-1 attempts=1 lease_until=16:42:07 now=16:41:57
+  [t+7s] RUNNING worker=worker-1 attempts=1 lease_until=16:42:07 now=16:41:58
+  [t+9s] RUNNING worker=worker-1 attempts=1 lease_until=16:42:07 now=16:41:59
+  [t+10s] RUNNING worker=worker-1 attempts=1 lease_until=16:42:07 now=16:42:01
+  [t+11s] RUNNING worker=worker-1 attempts=1 lease_until=16:42:07 now=16:42:02
+  [t+12s] RUNNING worker=worker-1 attempts=1 lease_until=16:42:07 now=16:42:03
+  [t+13s] RUNNING worker=worker-1 attempts=1 lease_until=16:42:07 now=16:42:04
+  [t+15s] RUNNING worker=worker-1 attempts=1 lease_until=16:42:07 now=16:42:06
+  [t+16s] RUNNING worker=worker-1 attempts=1 lease_until=16:42:07 now=16:42:07
+  [t+17s] RUNNING worker=worker-1 attempts=1 lease_until=16:42:07 now=16:42:08
+  [t+18s] RUNNING worker=worker-2 attempts=2 lease_until=16:42:24 now=16:42:09
+  [t+18s] EVENT: docker compose unpause backup-worker-1 (stale worker wakes up)
+  [t+18s] RUNNING worker=worker-2 attempts=2 lease_until=16:42:24 now=16:42:09
+  [t+20s] RUNNING worker=worker-2 attempts=2 lease_until=16:42:24 now=16:42:11
+  [t+21s] RUNNING worker=worker-2 attempts=2 lease_until=16:42:24 now=16:42:12
+  [t+22s] RUNNING worker=worker-2 attempts=2 lease_until=16:42:24 now=16:42:13
+  [t+23s] RUNNING worker=worker-2 attempts=2 lease_until=16:42:24 now=16:42:14
+  [t+24s] RUNNING worker=worker-2 attempts=2 lease_until=16:42:24 now=16:42:15
+  [t+26s] RUNNING worker=worker-2 attempts=2 lease_until=16:42:24 now=16:42:17
+  [t+27s] RUNNING worker=worker-2 attempts=2 lease_until=16:42:24 now=16:42:18
+  [t+28s] RUNNING worker=worker-2 attempts=2 lease_until=16:42:24 now=16:42:19
+  [t+29s] RUNNING worker=worker-2 attempts=2 lease_until=16:42:24 now=16:42:20
+  [t+30s] VERIFIED worker=worker-2 attempts=2 lease_until=- now=16:42:21
+--- backup-worker-1 log (expect: completion ignored because another worker owns job):
+2026-12-13 16:42:09,794 WARNING completion ignored because another worker owns job=7a58680a-546b-4502-a906-ba20778abb21
+--- backup-worker-2 log:
+2026-12-13 16:41:44,339 INFO backup verified file=85a5bc0d-6af5-4a26-970f-e11e44d8d4ec attempts=2
+2026-12-13 16:42:21,352 INFO backup verified file=d383b999-44d9-4fec-bf1e-fbce48087f8a attempts=2
+
+--- restore normal settings from .env (WORKER_DELAY_SECONDS=0), both workers up
+backup_jobs VERIFIED: 767

@@ -1,0 +1,12 @@
+=== B9 load test | 2026-12-13T16:45:39Z | commit 0dfcba7 | 200 transfers of 1.00 per level ===
+host: Apple M2, 8 CPUs; 3 YugabyteDB nodes + MinIO + api + 2 workers on one Docker host
+sender=da005061-ea10-4ae6-9adf-fe5239adc28d receiver=496f0a26-38e3-499c-9e55-e0de02c72d61
+--- CONCURRENCY=1
+{'requests': 200, 'concurrency': 1, 'seconds': 24.85, 'requests_per_second': 8.05, 'median_ms': 115.56, 'p95_ms': 157.84, 'errors': 0}
+--- CONCURRENCY=5
+{'requests': 200, 'concurrency': 5, 'seconds': 8.57, 'requests_per_second': 23.34, 'median_ms': 209.17, 'p95_ms': 251.09, 'errors': 0}
+--- CONCURRENCY=10
+{'requests': 200, 'concurrency': 10, 'seconds': 9.86, 'requests_per_second': 20.29, 'median_ms': 417.69, 'p95_ms': 995.56, 'errors': 0}
+--- check: receiver balance must equal the number of successful transfers
+LoadReceiver-1797180339-2642 600.00
+LoadSender-1797180339-16754 99400.00

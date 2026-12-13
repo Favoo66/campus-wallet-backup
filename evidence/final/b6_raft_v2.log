@@ -1,0 +1,79 @@
+[   0.0s] === B6 Raft experiment | git 3fce32f | RUN_ID=CWFB-KAZIK-RUN01 ===
+[   0.1s] health: (200, {'status': 'ok', 'run_id': 'CWFB-KAZIK-RUN01'})
+{"version":2,"replicationInfo":{"liveReplicas":{"numReplicas":3,"placementBlocks":[{"cloudInfo":{"placementCloud":"cloud1","placementRegion":"datacenter1","placementZone":"rack1"},"minNumReplicas":3}],"placementUuid":"OWVlMzk0MTktNjljMC00MDcxLWE0ODctNWExODdhMjkyNTdk"}},"clusterUuid":"12eab1b0-6cf3-4f9f-af04-1064c2b23c3d","universeUuid":"4add6fb2-d800-4ca2-b4bb-81523b0118ef"}
+Master UUID                      	RPC Host/Port        	State    	Role 	Broadcast Host/Port 
+4412d4bef61a49e3b4c51206c9b1f05c 	yb1:7100             	ALIVE    	FOLLOWER 	yb1:7100            
+5bb18b60194741c1914afa26e6af210f 	yb2:7100             	ALIVE    	LEADER 	yb2:7100            
+a36149a2cf6146e88c458ad1d7903735 	yb3:7100             	ALIVE    	FOLLOWER 	yb3:7100
+Tablet Server UUID               RPC Host/Port Heartbeat delay Status   Reads/s  Writes/s Uptime   SST total size  SST uncomp size SST #files      Memory   Broadcast Host/Port 
+a27b10cb221a4f7ab8e5faf96c6ff425 yb1:9100 0.97s           ALIVE    0.00     0.00     15594    10.85 MB        127.12 MB       13              190.11 MB yb1:9100
+89aba379597943b3a505ad796aaf9f4f yb2:9100 0.97s           ALIVE    1.00     0.00     15594    10.08 MB        122.03 MB       7               206.86 MB yb2:9100
+8c23697d702449f79f79888c23964450 yb3:9100 0.97s           ALIVE    0.80     0.00     15594    10.85 MB        127.12 MB       13              183.68 MB yb3:9100
+--- raw list_tablets for 'accounts' (Leader-IP column = Raft leader of each tablet)
+Tablet-UUID                      	Range                                                    	Leader-IP       	Leader-UUID
+2613673ce1e14f1392c9ef6355398ef1 	hash_split: [0x0000, 0xFFFF]                             	yb1:9100        	a27b10cb221a4f7ab8e5faf96c6ff425
+[   0.6s] --- tablet leaders (baseline, 3 nodes up)
+    accounts        tablets=1 leaders={'yb1': 1}
+    transfers       tablets=1 leaders={'yb3': 1}
+    ledger_entries  tablets=1 leaders={'yb1': 1}
+    files           tablets=1 leaders={'yb2': 1}
+    backup_jobs     tablets=1 leaders={'yb3': 1}
+    TOTAL leaders per tserver: {'yb1': 2, 'yb2': 1, 'yb3': 2}
+[   1.3s] probe accounts: sender=ed789ac2-d488-4ceb-8330-a67bd7d0e3a9 (100000.00) receiver=b3480f00-9f8f-4e3b-8299-67f0729fcd6d (0.00)
+[  16.3s] EVENT: docker compose kill yb2  (crash, SIGKILL)
+Master UUID                      	RPC Host/Port        	State    	Role 	Broadcast Host/Port 
+4412d4bef61a49e3b4c51206c9b1f05c 	yb1:7100             	ALIVE    	FOLLOWER 	yb1:7100            
+5bb18b60194741c1914afa26e6af210f 	yb2:7100             	TIMED_OUT 	UNKNOWN 	N/A                 
+a36149a2cf6146e88c458ad1d7903735 	yb3:7100             	ALIVE    	LEADER 	yb3:7100
+[  48.4s] --- tablet leaders (yb2 down)
+    accounts        tablets=1 leaders={'yb1': 1}
+    transfers       tablets=1 leaders={'yb3': 1}
+    ledger_entries  tablets=1 leaders={'yb1': 1}
+    files           tablets=1 leaders={'yb1': 1}
+    backup_jobs     tablets=1 leaders={'yb3': 1}
+    TOTAL leaders per tserver: {'yb1': 3, 'yb3': 2}
+[  49.1s] EVENT: docker compose kill yb3  (majority lost)
+[  79.3s] yb-admin with 1/3 masters (expected to fail - no master leader):
+Timed out (yb/rpc/outbound_call.cc:903): Unable to establish connection to leader master at [yb1:7100,yb2:7100,yb3:7100]. Please verify the addresses and check if server is up, or if you're missing --certs_dir_name.
+
+: Could not locate the leader master: Call timed out before sending
+[  87.6s] EVENT: docker compose start yb2  (majority restored)
+[ 267.8s] RESULT: no successful transfer within 180 s after starting yb2
+[ 277.8s] EVENT: docker compose start yb3  (full cluster)
+[ 323.1s] --- tablet leaders (after recovery (leader balancer may need a few minutes))
+    accounts        tablets=1 leaders={'yb1': 1}
+    transfers       tablets=1 leaders={'yb1': 1}
+    ledger_entries  tablets=1 leaders={'yb2': 1}
+    files           tablets=1 leaders={'yb1': 1}
+    backup_jobs     tablets=1 leaders={'yb3': 1}
+    TOTAL leaders per tserver: {'yb1': 3, 'yb2': 1, 'yb3': 1}
+[ 324.0s] probe stopped; waiting 20 s for requests still in flight on the server
+
+=== SUMMARY (client side, one request every 0.2 s, client timeout 5 s) ===
+{"phase": "0 baseline (3/3 up)", "seconds": 15.0, "requests": 46, "ok": 46, "failed": 0, "failure_kinds": {}, "median_ok_ms": 103.7, "max_ok_ms": 632.4, "longest_gap_without_success_s": 0.8}
+{"phase": "1 yb2 down (2/3 up)", "seconds": 30.4, "requests": 7, "ok": 2, "failed": 5, "failure_kinds": {"ERR:TimeoutError": 5}, "median_ok_ms": 2232.2, "max_ok_ms": 4368.9, "longest_gap_without_success_s": 30.6}
+{"phase": "2 yb2+yb3 down (1/3 up)", "seconds": 30.2, "requests": 16, "ok": 0, "failed": 16, "failure_kinds": {"ERR:TimeoutError": 5, "500": 11}, "median_ok_ms": null, "max_ok_ms": null, "longest_gap_without_success_s": 30.2}
+{"phase": "3 yb2 back (2/3 up)", "seconds": 190.2, "requests": 77, "ok": 0, "failed": 77, "failure_kinds": {"500": 42, "ERR:TimeoutError": 35}, "median_ok_ms": null, "max_ok_ms": null, "longest_gap_without_success_s": 190.2}
+{"phase": "4 all back (3/3 up)", "seconds": 45.3, "requests": 135, "ok": 135, "failed": 0, "failure_kinds": {}, "median_ok_ms": 110.3, "max_ok_ms": 1704.6, "longest_gap_without_success_s": 1.9}
+client saw 192 successful transfers out of 329 requests
+
+=== RECONCILIATION (database side) ===
+db_transfers | sender_balance | receiver_balance | pair_total_expect_100000 
+--------------+----------------+------------------+--------------------------
+          232 |       99768.00 |           232.00 |                100000.00
+(1 row)
+-- double-entry invariant over ALL transfers (expect 0 rows):
+transfer_id | entries | debits | credits | net 
+-------------+---------+--------+---------+-----
+(0 rows)
+-- negative balances (expect 0):
+negative_balances 
+-------------------
+                 0
+(1 row)
+-- receipts of probe transfers (workers catch up after the outage):
+status     | count 
+---------------+-------
+ RECEIPT_READY |   232
+(1 row)
+[ 345.2s] done

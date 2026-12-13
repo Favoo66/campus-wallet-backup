@@ -200,7 +200,7 @@ Only the tablets whose leader was on the failed node need an election. In Run 1 
 | 1 kill yb2 (30 s) | 2/3 | new tablet leaders **+2.9 … +3.5 s** after the kill (slowest +6.5 s) | 48/50 ok, 2 timeouts, max ok 4856 ms, longest gap without success **15.5 s** |
 | 2 start yb2 (18 s) | 3/3 | YSQL on yb2 answers **2.6 s** after start; yb2 takes back leaderships +1.0 … +3.8 s | 52/52 ok |
 | 3 kill yb2 + yb3 (30 s) | 1/3 | no majority: `yb-admin` "Could not locate the leader master"; no tablet can elect a leader | 1/11 ok, 5 timeouts, 5 × 500 |
-| 4 start yb2 + yb3 (36 s) | 3/3 | master leader **+2.8 s**, tablet leaders +3.1 … +6.5 s | **first success 6.0 s after start**; 81/100 ok (18 × 500, 1 timeout, all at the start of the phase) |
+| 4 start yb2 + yb3 (36 s) | 3/3 | master leader **+2.8 s**, tablet leaders +3.1 … +6.5 s | **first success 6.0 s after start**; 81/100 ok (18 × 500, 1 timeout) |
 
 In total, 116 leader elections were found in the master and tserver logs during Run 2.
 

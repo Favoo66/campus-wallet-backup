@@ -1,0 +1,17 @@
+=== B3 | 2026-12-13T15:48:05Z | commit 9ef3362 | RUN_ID=CWFB-KAZIK-RUN01 ===
+Alice f02d10f4-e2b5-4c5b-98a9-58bd2478148f balance=1000.00
+Bob   bb61b8b1-0917-4dcf-a3f8-11090527ab34 balance=100.00
+
+--- 1) first request, Idempotency-Key=idem-204805, amount 25.00
+HTTP 201  transfer_id=cc0ef9b6-6688-46b8-b6ee-999adb7ebb36
+--- 2) retry with the SAME key
+HTTP 200  transfer_id=cc0ef9b6-6688-46b8-b6ee-999adb7ebb36
+RESULT: same transfer_id -> idempotent OK
+Alice balance=975.00 (expect 975.00)
+Bob   balance=125.00 (expect 125.00)
+ledger entries for cc0ef9b6-6688-46b8-b6ee-999adb7ebb36: 2 (expect 2)
+
+--- 3) race: Poor has 100.00, two PARALLEL transfers of 80.00 (different keys)
+request A -> HTTP 409 {"detail":"Insufficient balance"}
+request B -> HTTP 201 {"transfer_id":"77551c0a-2959-475f-9b0e-b87ddd336225","run_id":"CWFB-KAZIK-RUN01","idempotency_key":"race2-204805","from
+Poor balance=20.00 (expect 20.00, never negative)

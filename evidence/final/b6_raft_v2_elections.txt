@@ -1,0 +1,60 @@
+== yb1 tserver
+I1213 16:01:55.320431 316017 raft_consensus.cc:3318] T 18165ffa6d584532ac2eb931068d36a0 P a27b10cb221a4f7ab8e5faf96c6ff425 [term 14 FOLLOWER]:  Leader pre-election vote r
+I1213 16:01:55.399446 316019 raft_consensus.cc:3318] T 0433669488974efe8a3e0742cf986fab P a27b10cb221a4f7ab8e5faf96c6ff425 [term 15 FOLLOWER]:  Leader pre-election vote r
+I1213 16:01:55.427263 316383 raft_consensus.cc:3318] T cf8f6f7ac8a44b4fb3b91a000f046737 P a27b10cb221a4f7ab8e5faf96c6ff425 [term 5 FOLLOWER]:  Leader pre-election vote re
+I1213 16:01:55.436695 316017 raft_consensus.cc:3318] T 2fb6ee7beb6a42018ca2a085b1a1b88d P a27b10cb221a4f7ab8e5faf96c6ff425 [term 12 FOLLOWER]:  Leader pre-election vote r
+I1213 16:01:55.496985 309807 raft_consensus.cc:696] T 200fee9181e047d2a67e4fa775e4429a P a27b10cb221a4f7ab8e5faf96c6ff425 [term 16 FOLLOWER]: Fail or stepdown of leader 8
+I1213 16:01:55.497023 309807 raft_consensus.cc:744] T 200fee9181e047d2a67e4fa775e4429a P a27b10cb221a4f7ab8e5faf96c6ff425 [term 16 FOLLOWER]: Starting pre-election with c
+I1213 16:01:55.497167 309807 leader_election.cc:214] T 200fee9181e047d2a67e4fa775e4429a P a27b10cb221a4f7ab8e5faf96c6ff425 [CANDIDATE]: Term 17 pre-election: Requesting v
+I1213 16:01:55.497232 309807 leader_election.cc:214] T 200fee9181e047d2a67e4fa775e4429a P a27b10cb221a4f7ab8e5faf96c6ff425 [CANDIDATE]: Term 17 pre-election: Requesting v
+I1213 16:01:55.497879 316019 leader_election.cc:387] T 200fee9181e047d2a67e4fa775e4429a P a27b10cb221a4f7ab8e5faf96c6ff425 [CANDIDATE]: Term 17 pre-election: Vote denied 
+I1213 16:01:55.546572    32 raft_consensus.cc:696] T 2d9e10b15a3541b5ad516e2713d8afc3 P a27b10cb221a4f7ab8e5faf96c6ff425 [term 13 FOLLOWER]: Fail or stepdown of leader 89
+I1213 16:01:55.546702    32 raft_consensus.cc:744] T 2d9e10b15a3541b5ad516e2713d8afc3 P a27b10cb221a4f7ab8e5faf96c6ff425 [term 13 FOLLOWER]: Starting pre-election with co
+I1213 16:01:55.548185    32 leader_election.cc:214] T 2d9e10b15a3541b5ad516e2713d8afc3 P a27b10cb221a4f7ab8e5faf96c6ff425 [CANDIDATE]: Term 14 pre-election: Requesting vo
+I1213 16:01:55.548239    32 leader_election.cc:214] T 2d9e10b15a3541b5ad516e2713d8afc3 P a27b10cb221a4f7ab8e5faf96c6ff425 [CANDIDATE]: Term 14 pre-election: Requesting vo
+I1213 16:01:55.548774 316017 leader_election.cc:387] T 2d9e10b15a3541b5ad516e2713d8afc3 P a27b10cb221a4f7ab8e5faf96c6ff425 [CANDIDATE]: Term 14 pre-election: Vote denied 
+I1213 16:01:55.553956 309807 raft_consensus.cc:696] T 0433669488974efe8a3e0742cf986fab P a27b10cb221a4f7ab8e5faf96c6ff425 [term 15 FOLLOWER]: Fail or stepdown of leader 8
+== yb1 master
+I1213 16:01:55.565956 319621 raft_consensus.cc:696] T 00000000000000000000000000000000 P 4412d4bef61a49e3b4c51206c9b1f05c [term 9 FOLLOWER]: Fail or stepdown of leader 5b
+I1213 16:01:55.565979 319621 raft_consensus.cc:744] T 00000000000000000000000000000000 P 4412d4bef61a49e3b4c51206c9b1f05c [term 9 FOLLOWER]: Starting pre-election with co
+I1213 16:01:55.566157 319621 leader_election.cc:214] T 00000000000000000000000000000000 P 4412d4bef61a49e3b4c51206c9b1f05c [CANDIDATE]: Term 10 pre-election: Requesting v
+I1213 16:01:55.566473 319621 leader_election.cc:214] T 00000000000000000000000000000000 P 4412d4bef61a49e3b4c51206c9b1f05c [CANDIDATE]: Term 10 pre-election: Requesting v
+I1213 16:01:55.567306   163 leader_election.cc:387] T 00000000000000000000000000000000 P 4412d4bef61a49e3b4c51206c9b1f05c [CANDIDATE]: Term 10 pre-election: Vote denied b
+I1213 16:01:55.810468   163 raft_consensus.cc:2628] T 00000000000000000000000000000000 P 4412d4bef61a49e3b4c51206c9b1f05c [term 9 FOLLOWER]: Pre-election. Granting vote f
+W1213 16:01:58.800215   163 leader_election.cc:275] T 00000000000000000000000000000000 P 4412d4bef61a49e3b4c51206c9b1f05c [CANDIDATE]: Term 10 pre-election: RPC error fro
+I1213 16:01:58.800304   163 leader_election.cc:240] T 00000000000000000000000000000000 P 4412d4bef61a49e3b4c51206c9b1f05c [CANDIDATE]: Term 10 pre-election: Election deci
+I1213 16:01:58.800446 319621 raft_consensus.cc:3669] T 00000000000000000000000000000000 P 4412d4bef61a49e3b4c51206c9b1f05c [term 10 FOLLOWER]: Leader Pre-election lost fo
+I1213 16:02:28.494127 320652 raft_consensus.cc:696] T 00000000000000000000000000000000 P 4412d4bef61a49e3b4c51206c9b1f05c [term 10 FOLLOWER]: Fail or stepdown of leader a
+I1213 16:02:28.494160 320652 raft_consensus.cc:744] T 00000000000000000000000000000000 P 4412d4bef61a49e3b4c51206c9b1f05c [term 10 FOLLOWER]: Starting pre-election with c
+I1213 16:02:28.494361 320652 leader_election.cc:214] T 00000000000000000000000000000000 P 4412d4bef61a49e3b4c51206c9b1f05c [CANDIDATE]: Term 11 pre-election: Requesting v
+I1213 16:02:28.494524 320652 leader_election.cc:214] T 00000000000000000000000000000000 P 4412d4bef61a49e3b4c51206c9b1f05c [CANDIDATE]: Term 11 pre-election: Requesting v
+W1213 16:02:31.750296   163 leader_election.cc:275] T 00000000000000000000000000000000 P 4412d4bef61a49e3b4c51206c9b1f05c [CANDIDATE]: Term 11 pre-election: RPC error fro
+W1213 16:02:31.942374   163 leader_election.cc:275] T 00000000000000000000000000000000 P 4412d4bef61a49e3b4c51206c9b1f05c [CANDIDATE]: Term 11 pre-election: RPC error fro
+== yb3 tserver
+I1213 16:06:14.819648   130 raft_consensus.cc:700] T 3ee6809e0fdf46f38d0f09cffc708b72 P 8c23697d702449f79f79888c23964450 [term 11 FOLLOWER]: Triggering leader pre-electio
+I1213 16:06:14.819657   130 raft_consensus.cc:744] T 3ee6809e0fdf46f38d0f09cffc708b72 P 8c23697d702449f79f79888c23964450 [term 11 FOLLOWER]: Starting pre-election with co
+I1213 16:06:14.819685   130 leader_election.cc:214] T 3ee6809e0fdf46f38d0f09cffc708b72 P 8c23697d702449f79f79888c23964450 [CANDIDATE]: Term 12 pre-election: Requesting vo
+I1213 16:06:14.819698   130 leader_election.cc:214] T 3ee6809e0fdf46f38d0f09cffc708b72 P 8c23697d702449f79f79888c23964450 [CANDIDATE]: Term 12 pre-election: Requesting vo
+W1213 16:06:14.821751   130 leader_election.cc:275] T 3ee6809e0fdf46f38d0f09cffc708b72 P 8c23697d702449f79f79888c23964450 [CANDIDATE]: Term 12 pre-election: RPC error fro
+I1213 16:06:14.822245   130 leader_election.cc:369] T 3ee6809e0fdf46f38d0f09cffc708b72 P 8c23697d702449f79f79888c23964450 [CANDIDATE]: Term 12 pre-election: Vote granted 
+I1213 16:06:14.822250   130 leader_election.cc:240] T 3ee6809e0fdf46f38d0f09cffc708b72 P 8c23697d702449f79f79888c23964450 [CANDIDATE]: Term 12 pre-election: Election deci
+I1213 16:06:14.822269    24 raft_consensus.cc:3716] T 3ee6809e0fdf46f38d0f09cffc708b72 P 8c23697d702449f79f79888c23964450 [term 11 FOLLOWER]: Leader pre-election won for 
+I1213 16:06:14.828994   130 raft_consensus.cc:2628] T 3699519472e24b62a698ac6a7ced3b2f P 8c23697d702449f79f79888c23964450 [term 13 FOLLOWER]: Pre-election. Granting vote 
+I1213 16:06:14.829762   130 raft_consensus.cc:700] T 824a30274b9f4518b32919db2d5ede5c P 8c23697d702449f79f79888c23964450 [term 8 FOLLOWER]: Triggering leader pre-election
+I1213 16:06:14.829768   130 raft_consensus.cc:744] T 824a30274b9f4518b32919db2d5ede5c P 8c23697d702449f79f79888c23964450 [term 8 FOLLOWER]: Starting pre-election with con
+I1213 16:06:14.829789   130 leader_election.cc:214] T 824a30274b9f4518b32919db2d5ede5c P 8c23697d702449f79f79888c23964450 [CANDIDATE]: Term 9 pre-election: Requesting vot
+I1213 16:06:14.829799   130 leader_election.cc:214] T 824a30274b9f4518b32919db2d5ede5c P 8c23697d702449f79f79888c23964450 [CANDIDATE]: Term 9 pre-election: Requesting vot
+W1213 16:06:14.830019   130 leader_election.cc:275] T 824a30274b9f4518b32919db2d5ede5c P 8c23697d702449f79f79888c23964450 [CANDIDATE]: Term 9 pre-election: RPC error from
+I1213 16:06:14.832019   130 leader_election.cc:369] T 824a30274b9f4518b32919db2d5ede5c P 8c23697d702449f79f79888c23964450 [CANDIDATE]: Term 9 pre-election: Vote granted b
+== yb3 master
+I1213 16:01:55.567119  2356 raft_consensus.cc:3318] T 00000000000000000000000000000000 P a36149a2cf6146e88c458ad1d7903735 [term 9 FOLLOWER]:  Leader pre-election vote req
+I1213 16:01:55.809811  2361 raft_consensus.cc:696] T 00000000000000000000000000000000 P a36149a2cf6146e88c458ad1d7903735 [term 9 FOLLOWER]: Fail or stepdown of leader 5bb
+I1213 16:01:55.809823  2361 raft_consensus.cc:744] T 00000000000000000000000000000000 P a36149a2cf6146e88c458ad1d7903735 [term 9 FOLLOWER]: Starting pre-election with con
+I1213 16:01:55.809953  2361 leader_election.cc:214] T 00000000000000000000000000000000 P a36149a2cf6146e88c458ad1d7903735 [CANDIDATE]: Term 10 pre-election: Requesting vo
+I1213 16:01:55.810083  2361 leader_election.cc:214] T 00000000000000000000000000000000 P a36149a2cf6146e88c458ad1d7903735 [CANDIDATE]: Term 10 pre-election: Requesting vo
+I1213 16:01:55.811024  2356 leader_election.cc:369] T 00000000000000000000000000000000 P a36149a2cf6146e88c458ad1d7903735 [CANDIDATE]: Term 10 pre-election: Vote granted 
+I1213 16:01:55.811038  2356 leader_election.cc:240] T 00000000000000000000000000000000 P a36149a2cf6146e88c458ad1d7903735 [CANDIDATE]: Term 10 pre-election: Election deci
+I1213 16:01:55.811075  2361 raft_consensus.cc:3716] T 00000000000000000000000000000000 P a36149a2cf6146e88c458ad1d7903735 [term 9 FOLLOWER]: Leader pre-election won for t
+I1213 16:01:55.814069  2361 raft_consensus.cc:744] T 00000000000000000000000000000000 P a36149a2cf6146e88c458ad1d7903735 [term 10 FOLLOWER]: Starting election with config
+I1213 16:01:55.817504  2361 raft_consensus.cc:3730] T 00000000000000000000000000000000 P a36149a2cf6146e88c458ad1d7903735 [term 10 FOLLOWER]: Leader election won for term
+I1213 16:01:55.819568  2361 raft_consensus.cc:1149] T 00000000000000000000000000000000 P a36149a2cf6146e88c458ad1d7903735 [term 10 LEADER]: Becoming Leader. State: Replic

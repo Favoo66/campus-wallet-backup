@@ -1,0 +1,6 @@
+2026-12-13 16:01:49.455 UTC [301] LOG:  checkpoint starting: time
+2026-12-13 16:06:16.349 UTC [343] LOG:  starting PostgreSQL 15.12-YB-2026.1.3.2-b0 on aarch64-unknown-linux-gnu, compiled by clang version 21.1.1 (https://github.com/yugabyte/llvm-project.git efca861cc42178cc4c555d605b36c79d7d121cc1), 64-bit
+2026-12-13 16:06:16.452 UTC [351] LOG:  database system was not properly shut down; automatic recovery in progress
+2026-12-13 16:06:16.457 UTC [350] LOG:  checkpoint starting: end-of-recovery immediate wait
+2026-12-13 16:06:16.480 UTC [343] LOG:  database system is ready to accept connections
+2026-12-13 16:06:16.481 UTC [359] LOG:  starting bgworker yb_ash collector with circular buffer size 134217728 bytes

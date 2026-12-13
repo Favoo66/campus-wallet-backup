@@ -1,0 +1,30 @@
+[yugabyted start] 2026-12-13 16:03:08,475 INFO:  | 4.1s | pg_isready error: 
+[yugabyted start] 2026-12-13 16:03:08,475 INFO:  | 4.1s | pg_isready return code: 2
+[yugabyted start] 2026-12-13 16:03:08,565 INFO:  | 4.2s | run_process: cmd: ['/home/yugabyte/bin/yb-admin', '--master_addresses', 'yb2:7100,yb1:7100', 'get_universe_config']
+[yugabyted start] 2026-12-13 16:03:11,568 INFO:  | 7.2s | run_process returned 0: 
+[yugabyted start] 2026-12-13 16:03:11,623 INFO:  | 7.2s | Gathering start callhome payload
+[yugabyted start] 2026-12-13 16:03:11,623 INFO:  | 7.2s | Gathering 'heartbeat_status' callhome payload
+[yugabyted start] 2026-12-13 16:03:11,623 INFO:  | 7.2s | thread-uml: current masters ['yb2:7100', 'yb1:7100']
+[yugabyted start] 2026-12-13 16:03:12,714 DEBUG:  | 8.3s | Tserver yb1 returned the following set of the current masters yb2:7100,yb1:7100.
+[yugabyted start] 2026-12-13 16:04:12,716 INFO:  | 68.3s | thread-uml: current masters ['yb2:7100', 'yb1:7100']
+[yugabyted start] 2026-12-13 16:04:12,728 DEBUG:  | 68.3s | Tserver yb1 returned the following set of the current masters yb2:7100,yb1:7100.
+[yugabyted start] 2026-12-13 16:05:05,697 INFO:  | 121.3s | Failed to fetch cluster data from API: HTTP Error 500: Internal Server Error
+[yugabyted start] 2026-12-13 16:05:05,697 INFO:  | 121.3s | Failed to fetch cluster data from API: HTTP Error 500: Internal Server Error
+[yugabyted start] 2026-12-13 16:05:11,625 INFO:  | 127.2s | Callhome thread 'start' did not shutdown within timeout
+[yugabyted start] 2026-12-13 16:05:12,729 INFO:  | 128.3s | thread-uml: current masters ['yb2:7100', 'yb1:7100']
+[yugabyted start] 2026-12-13 16:05:12,737 DEBUG:  | 128.3s | Tserver yb1 returned the following set of the current masters yb2:7100,yb1:7100.
+[yugabyted start] 2026-12-13 16:06:12,739 INFO:  | 188.3s | thread-uml: current masters ['yb2:7100', 'yb1:7100']
+[yugabyted start] 2026-12-13 16:06:12,750 DEBUG:  | 188.4s | Tserver yb1 returned the following set of the current masters yb2:7100,yb1:7100.
+[yugabyted start] 2026-12-13 16:06:16,978 INFO:  | 192.6s | Failed to fetch cluster data from API: HTTP Error 500: Internal Server Error
+[yugabyted start] 2026-12-13 16:06:16,981 INFO:  | 192.6s | Found directory /home/yugabyte/bin for file yb-master
+[yugabyted start] 2026-12-13 16:06:16,982 INFO:  | 192.6s | Found directory /home/yugabyte/bin for file yb-tserver
+[yugabyted start] 2026-12-13 16:06:16,984 INFO:  | 192.6s | Found directory /home/yugabyte for file gflag_allowlist.txt
+[yugabyted start] 2026-12-13 16:06:16,985 INFO:  | 192.6s | Filtered 21 master flags: 5 allowed, 16 filtered out
+[yugabyted start] 2026-12-13 16:06:16,985 INFO:  | 192.6s | Filtered 27 tserver flags: 7 allowed, 20 filtered out
+[yugabyted start] 2026-12-13 16:06:17,077 INFO:  | 192.7s | Finished gathering 'start' callhome payload, sending to diagnostics
+[yugabyted start] 2026-12-13 16:06:17,078 INFO:  | 192.7s | Preparing callhome event 'start' for diagnostics
+[yugabyted start] 2026-12-13 16:06:17,638 INFO:  | 193.2s | Callhome failed: HTTP Error 400: Bad Request
+[yugabyted start] 2026-12-13 16:06:17,638 INFO:  | 193.2s | Callhome thread 'start' shut down successfully
+[yugabyted start] 2026-12-13 16:06:41,976 INFO:  | 217.6s | Finished gathering 'heartbeat_status' callhome payload, sending to diagnostics
+[yugabyted start] 2026-12-13 16:06:41,977 INFO:  | 217.6s | Preparing callhome event 'heartbeat_status' for diagnostics
+[yugabyted start] 2026-12-13 16:06:42,378 INFO:  | 218.0s | Callhome failed: HTTP Error 400: Bad Request

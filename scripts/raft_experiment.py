@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
-"""B6: YugabyteDB / Raft failure experiment with real measurements.
+"""B6: YugabyteDB / Raft failure experiment with real measurements (run 2).
 
 Run from the repository root while the full stack is up (docker compose --profile cluster up -d):
-    python3 scripts/raft_experiment.py | tee evidence/final/b6_raft_v2.log
+    python3 scripts/raft_experiment.py | tee evidence/final/b6_raft_run2.log
 
-A probe thread sends one 1.00 transfer every 0.2 s for the whole experiment.
-Phases: baseline -> kill yb2 -> kill yb3 (quorum lost) -> start yb2 -> start yb3.
+A probe thread sends one 1.00 transfer every 0.2 s (client timeout 5 s) for the whole experiment.
+Phases: baseline -> kill yb2 -> start yb2 -> kill yb2+yb3 (quorum lost) -> start yb2+yb3.
+At the end:
+  * requests that timed out or failed are retried ONCE with the SAME Idempotency-Key
+    (200 = it had already committed on the server, 201 = it had not, now it has);
+  * Raft "Becoming Leader" events are read from the master/tserver logs of every node;
+  * the database is reconciled.
 Only the Python standard library is used.
 """
+import datetime
 import json
 import os
 import re
@@ -20,10 +26,13 @@ import urllib.request
 import uuid
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+NODES = ["yb1", "yb2", "yb3"]
 MASTERS = "yb1:7100,yb2:7100,yb3:7100"
 TABLES = ["accounts", "transfers", "ledger_entries", "files", "backup_jobs"]
 PHASE_SECONDS = int(os.getenv("PHASE_SECONDS", "30"))
+CLIENT_TIMEOUT = 5
 T0 = time.time()
+T0_UTC = datetime.datetime.now(datetime.timezone.utc)
 
 
 def load_env():
@@ -62,6 +71,10 @@ def compose(*args, timeout=120):
     return sh(["docker", "compose", "--profile", "cluster", *args], timeout)
 
 
+def in_node(node, command, timeout=60):
+    return compose("exec", "-T", node, "bash", "-c", command, timeout=timeout)
+
+
 def yb_admin(*args, timeout=30):
     return compose("exec", "-T", "yb1", "bin/yb-admin", "-master_addresses", MASTERS,
                    "-timeout_ms", "8000", *args, timeout=timeout)
@@ -72,7 +85,7 @@ def ysql(query, timeout=60):
                    "-d", "yugabyte", "-c", query, timeout=timeout)
 
 
-def http(method, path, body=None, headers=None, timeout=5):
+def http(method, path, body=None, headers=None, timeout=CLIENT_TIMEOUT):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(API + path, data=data, method=method,
                                  headers={"Content-Type": "application/json", **(headers or {})})
@@ -95,7 +108,7 @@ def new_account(name, balance):
 
 
 def leaders(title):
-    """Print, per table, how many tablet leaders each tablet server holds."""
+    """Print, per table, which tablet server holds the Raft leader of each tablet."""
     log(f"--- tablet leaders ({title})")
     total = {}
     for table in TABLES:
@@ -110,26 +123,36 @@ def leaders(title):
             total[h] = total.get(h, 0) + 1
         print(f"    {table:15s} tablets={len(hosts)} leaders={dict(sorted(per_table.items()))}")
     print(f"    TOTAL leaders per tserver: {dict(sorted(total.items()))}")
+    master_out = yb_admin("list_all_masters")
+    leader = re.search(r"(\S+):7100\s+\S+\s+LEADER", master_out)
+    print(f"    master leader: {leader.group(1) if leader else 'NONE (' + master_out.splitlines()[-1][:80] + ')'}")
+
+
+def ysql_ready(node):
+    """True when the node's YSQL (PostgreSQL) layer answers a query; checked from yb1."""
+    out = in_node("yb1", f"PGCONNECT_TIMEOUT=5 bin/ysqlsh -h {node} -U yugabyte -d yugabyte -c 'SELECT 1'",
+                  timeout=20)
+    return "(1 row)" in out
 
 
 class Probe(threading.Thread):
     def __init__(self, sender, receiver):
         super().__init__(daemon=True)
         self.sender, self.receiver = sender, receiver
-        self.rows = []  # (t_start, result, latency_ms)
+        self.rows = []  # (t_start, result, latency_ms, idempotency_key)
         self.running = True
 
     def run(self):
         while self.running:
-            started = now()
+            started, key = now(), f"raft-{uuid.uuid4()}"
             code, _ = http("POST", "/transfers",
                            {"from_account": self.sender, "to_account": self.receiver, "amount": "1.00"},
-                           {"X-Admin-Token": TOKEN, "Idempotency-Key": f"raft-{uuid.uuid4()}"})
-            self.rows.append((started, code, (now() - started) * 1000))
+                           {"X-Admin-Token": TOKEN, "Idempotency-Key": key})
+            self.rows.append((started, code, (now() - started) * 1000, key))
             time.sleep(0.2)
 
     def first_success_after(self, t):
-        for started, code, ms in self.rows:
+        for started, code, ms, _ in list(self.rows):
             if started >= t and code in (200, 201):
                 return started + ms / 1000
         return None
@@ -142,8 +165,7 @@ def phase_stats(probe, name, start, end):
     for r in rows:
         if r[1] not in (200, 201):
             failures[str(r[1])] = failures.get(str(r[1]), 0) + 1
-    # longest time without any successful transfer inside the phase
-    marks = [start] + [r[0] + r[2] / 1000 for r in ok] + [end]
+    marks = sorted([start] + [min(r[0] + r[2] / 1000, end) for r in ok] + [end])
     gap = max(b - a for a, b in zip(marks, marks[1:]))
     lat = sorted(r[2] for r in ok)
     return {
@@ -165,12 +187,51 @@ def wait_for_success(probe, since, limit):
     return None
 
 
+def wait_ysql(node, since, limit=180):
+    deadline = time.time() + limit
+    while time.time() < deadline:
+        if ysql_ready(node):
+            return now() - since
+        time.sleep(1)
+    return None
+
+
+def raft_leader_events(events):
+    """Read 'Becoming Leader' lines from every node's master and tserver logs, relative to T0."""
+    day = T0_UTC.strftime("%m%d")
+    start_of_day = T0_UTC.replace(hour=0, minute=0, second=0, microsecond=0)
+    t0_sod = (T0_UTC - start_of_day).total_seconds()
+    pattern = re.compile(r"I(\d{4}) (\d\d):(\d\d):(\d\d\.\d+).*?T (\w+) P (\w+).*?term (\d+)")
+    found = []
+    for node in NODES:
+        for proc in ("master", "tserver"):
+            out = in_node(node, f"grep -h 'Becoming Leader' /home/yugabyte/yb_data/logs/{proc}/*INFO* 2>/dev/null")
+            for line in out.splitlines():
+                m = pattern.search(line)
+                if not m or m.group(1) != day:
+                    continue
+                sod = int(m.group(2)) * 3600 + int(m.group(3)) * 60 + float(m.group(4))
+                rel = sod - t0_sod
+                if 0 <= rel <= now() + 5:
+                    found.append((rel, node, proc, m.group(5)[:8], m.group(7)))
+    found.sort()
+    print(f"{len(found)} leader elections during the experiment (t = seconds since start):")
+    names = sorted(events.items(), key=lambda kv: kv[1])
+    for rel, node, proc, tablet, term in found:
+        before = [name for name, t in names if t <= rel]
+        after = f"{rel - events[before[-1]]:+.1f}s after {before[-1]}" if before else ""
+        print(f"    t={rel:6.1f}s  {node} {proc:7s} tablet {tablet}… term {term:>3}  ({after})")
+
+
 def main():
-    log(f"=== B6 Raft experiment | git {sh(['git', 'rev-parse', '--short', 'HEAD'])} | RUN_ID={ENV.get('RUN_ID')} ===")
+    log(f"=== B6 Raft experiment run 2 | git {sh(['git', 'rev-parse', '--short', 'HEAD'])} | "
+        f"RUN_ID={ENV.get('RUN_ID')} | start {T0_UTC:%Y-%m-%d %H:%M:%S} UTC ===")
     log(f"health: {http('GET', '/health')}")
     print(yb_admin("get_universe_config"))
-    print(yb_admin("list_all_masters"))
     print(yb_admin("list_all_tablet_servers"))
+    print("--- Raft timing flags (yb1 tserver /varz)")
+    print(in_node("yb1", "curl -s 'http://yb1:9000/varz?raw' | grep -E "
+                  "'raft_heartbeat_interval_ms|leader_failure_max_missed_heartbeat_periods|leader_lease_duration_ms'"))
     print("--- raw list_tablets for 'accounts' (Leader-IP column = Raft leader of each tablet)")
     print(yb_admin("list_tablets", "ysql.yugabyte", "accounts", "0"))
     leaders("baseline, 3 nodes up")
@@ -184,46 +245,63 @@ def main():
     p0 = now(); time.sleep(15)
     windows.append(("0 baseline (3/3 up)", p0, now()))
 
-    events["kill_yb2"] = now(); log("EVENT: docker compose kill yb2  (crash, SIGKILL)")
+    # --- one node fails and comes back: the majority (2/3) is never lost
+    events["kill yb2"] = now(); log("EVENT: docker compose kill yb2  (crash, SIGKILL)")
     compose("kill", "yb2")
     time.sleep(PHASE_SECONDS)
-    windows.append(("1 yb2 down (2/3 up)", events["kill_yb2"], now()))
-    print(yb_admin("list_all_masters"))
+    windows.append(("1 yb2 down (2/3 up)", events["kill yb2"], now()))
     leaders("yb2 down")
 
-    events["kill_yb3"] = now(); log("EVENT: docker compose kill yb3  (majority lost)")
-    compose("kill", "yb3")
-    time.sleep(PHASE_SECONDS)
-    windows.append(("2 yb2+yb3 down (1/3 up)", events["kill_yb3"], now()))
-    log("yb-admin with 1/3 masters (expected to fail - no master leader):")
-    print(yb_admin("list_all_masters", timeout=20))
-
-    events["start_yb2"] = now(); log("EVENT: docker compose start yb2  (majority restored)")
+    events["start yb2"] = now(); log("EVENT: docker compose start yb2")
     compose("start", "yb2")
-    recovered = wait_for_success(probe, events["start_yb2"], 180)
-    if recovered is None:
-        log("RESULT: no successful transfer within 180 s after starting yb2")
-    else:
-        log(f"RESULT: first successful transfer {recovered - events['start_yb2']:.1f} s after starting yb2")
-    time.sleep(10)
-    windows.append(("3 yb2 back (2/3 up)", events["start_yb2"], now()))
+    ready = wait_ysql("yb2", events["start yb2"])
+    log(f"yb2 YSQL accepting connections {ready:.1f} s after start" if ready else "yb2 YSQL not ready in 180 s")
+    time.sleep(15)
+    windows.append(("2 yb2 back (3/3 up)", events["start yb2"], now()))
 
-    events["start_yb3"] = now(); log("EVENT: docker compose start yb3  (full cluster)")
-    compose("start", "yb3")
-    time.sleep(max(PHASE_SECONDS, 45))
-    windows.append(("4 all back (3/3 up)", events["start_yb3"], now()))
-    leaders("after recovery (leader balancer may need a few minutes)")
+    # --- majority lost: two of three nodes fail
+    events["kill yb2+yb3"] = now(); log("EVENT: docker compose kill yb2 yb3  (majority lost)")
+    compose("kill", "yb2", "yb3")
+    time.sleep(PHASE_SECONDS)
+    windows.append(("3 yb2+yb3 down (1/3 up)", events["kill yb2+yb3"], now()))
+    log(f"yb-admin with 1/3 masters: {yb_admin('list_all_masters', timeout=20).splitlines()[-1][:150]}")
+
+    events["start yb2+yb3"] = now(); log("EVENT: docker compose start yb2 yb3  (majority restored)")
+    compose("start", "yb2", "yb3")
+    recovered = wait_for_success(probe, events["start yb2+yb3"], 240)
+    log(f"RESULT: first successful transfer {recovered - events['start yb2+yb3']:.1f} s after starting yb2+yb3"
+        if recovered else "RESULT: no successful transfer within 240 s")
+    time.sleep(30)
+    windows.append(("4 yb2+yb3 back (3/3 up)", events["start yb2+yb3"], now()))
+    leaders("after recovery (the leader balancer may need a few minutes)")
 
     probe.running = False
-    probe.join(timeout=10)
+    probe.join(timeout=CLIENT_TIMEOUT + 5)
     log("probe stopped; waiting 20 s for requests still in flight on the server")
     time.sleep(20)
 
     print("\n=== SUMMARY (client side, one request every 0.2 s, client timeout 5 s) ===")
     for name, start, end in windows:
         print(json.dumps(phase_stats(probe, name, start, end)))
-    client_ok = sum(1 for r in probe.rows if r[1] in (200, 201))
-    print(f"client saw {client_ok} successful transfers out of {len(probe.rows)} requests")
+    rows = list(probe.rows)
+    client_ok = sum(1 for r in rows if r[1] in (200, 201))
+    print(f"client saw {client_ok} successful transfers out of {len(rows)} requests")
+
+    print("\n=== RETRY OF UNCERTAIN REQUESTS WITH THE SAME Idempotency-Key ===")
+    retry = {}
+    for _, code, _, key in rows:
+        if code in (200, 201):
+            continue
+        rc, _ = http("POST", "/transfers",
+                     {"from_account": sender, "to_account": receiver, "amount": "1.00"},
+                     {"X-Admin-Token": TOKEN, "Idempotency-Key": key}, timeout=15)
+        retry[(str(code), str(rc))] = retry.get((str(code), str(rc)), 0) + 1
+    for (first, second), n in sorted(retry.items()):
+        meaning = {"200": "had ALREADY committed on the server", "201": "had NOT committed, created now"}.get(second, "")
+        print(f"    first attempt {first:22s} -> retry {second}: {n:4d}  {meaning}")
+
+    print("\n=== RAFT LEADER ELECTIONS FROM SERVER LOGS ===")
+    raft_leader_events(events)
 
     print("\n=== RECONCILIATION (database side) ===")
     print(ysql(f"SELECT (SELECT count(*) FROM transfers WHERE from_account='{sender}') AS db_transfers, "
@@ -243,6 +321,7 @@ def main():
     print("-- negative balances (expect 0):")
     print(ysql("SELECT count(*) AS negative_balances FROM accounts WHERE balance < 0;"))
     print("-- receipts of probe transfers (workers catch up after the outage):")
+    time.sleep(10)
     print(ysql(f"SELECT status, count(*) FROM transfers WHERE from_account='{sender}' GROUP BY status;"))
     log("done")
 

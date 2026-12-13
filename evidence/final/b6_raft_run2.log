@@ -1,0 +1,201 @@
+[   0.0s] === B6 Raft experiment run 2 | git b335dee | RUN_ID=CWFB-KAZIK-RUN01 | start 2026-12-13 16:30:59 UTC ===
+[   0.1s] health: (200, {'status': 'ok', 'run_id': 'CWFB-KAZIK-RUN01'})
+{"version":2,"replicationInfo":{"liveReplicas":{"numReplicas":3,"placementBlocks":[{"cloudInfo":{"placementCloud":"cloud1","placementRegion":"datacenter1","placementZone":"rack1"},"minNumReplicas":3}],"placementUuid":"OWVlMzk0MTktNjljMC00MDcxLWE0ODctNWExODdhMjkyNTdk"}},"clusterUuid":"12eab1b0-6cf3-4f9f-af04-1064c2b23c3d","universeUuid":"4add6fb2-d800-4ca2-b4bb-81523b0118ef"}
+Tablet Server UUID               RPC Host/Port Heartbeat delay Status   Reads/s  Writes/s Uptime   SST total size  SST uncomp size SST #files      Memory   Broadcast Host/Port 
+a27b10cb221a4f7ab8e5faf96c6ff425 yb1:9100 0.04s           ALIVE    0.80     0.00     17357    10.85 MB        127.12 MB       13              239.94 MB yb1:9100
+89aba379597943b3a505ad796aaf9f4f yb2:9100 0.03s           ALIVE    0.00     0.60     1482     10.08 MB        122.03 MB       7               207.83 MB yb2:9100
+8c23697d702449f79f79888c23964450 yb3:9100 0.03s           ALIVE    0.80     0.00     1483     10.85 MB        127.12 MB       13              196.75 MB yb3:9100
+--- Raft timing flags (yb1 tserver /varz)
+--leader_failure_max_missed_heartbeat_periods=6
+--leader_lease_duration_ms=2000
+--multi_raft_heartbeat_interval_ms=50
+--raft_heartbeat_interval_ms=500
+--- raw list_tablets for 'accounts' (Leader-IP column = Raft leader of each tablet)
+Tablet-UUID                      	Range                                                    	Leader-IP       	Leader-UUID
+2613673ce1e14f1392c9ef6355398ef1 	hash_split: [0x0000, 0xFFFF]                             	yb1:9100        	a27b10cb221a4f7ab8e5faf96c6ff425
+[   0.7s] --- tablet leaders (baseline, 3 nodes up)
+    accounts        tablets=1 leaders={'yb1': 1}
+    transfers       tablets=1 leaders={'yb1': 1}
+    ledger_entries  tablets=1 leaders={'yb2': 1}
+    files           tablets=1 leaders={'yb1': 1}
+    backup_jobs     tablets=1 leaders={'yb3': 1}
+    TOTAL leaders per tserver: {'yb1': 3, 'yb2': 1, 'yb3': 1}
+    master leader: yb1
+[   1.5s] probe accounts: sender=4e8fe779-6423-495e-87e0-17384c3b4c3f (100000.00) receiver=5ced4b56-6a6b-437e-a39d-4e1760774800 (0.00)
+[  16.5s] EVENT: docker compose kill yb2  (crash, SIGKILL)
+[  46.9s] --- tablet leaders (yb2 down)
+    accounts        tablets=1 leaders={'yb1': 1}
+    transfers       tablets=1 leaders={'yb1': 1}
+    ledger_entries  tablets=1 leaders={'yb3': 1}
+    files           tablets=1 leaders={'yb1': 1}
+    backup_jobs     tablets=1 leaders={'yb3': 1}
+    TOTAL leaders per tserver: {'yb1': 3, 'yb3': 2}
+    master leader: yb1
+[  49.4s] EVENT: docker compose start yb2
+[  51.9s] yb2 YSQL accepting connections 2.6 s after start
+[  66.9s] EVENT: docker compose kill yb2 yb3  (majority lost)
+[ 105.6s] yb-admin with 1/3 masters: : Could not locate the leader master: Call timed out before sending
+[ 105.6s] EVENT: docker compose start yb2 yb3  (majority restored)
+[ 112.0s] RESULT: first successful transfer 6.0 s after starting yb2+yb3
+[ 142.0s] --- tablet leaders (after recovery (the leader balancer may need a few minutes))
+    accounts        tablets=1 leaders={'yb3': 1}
+    transfers       tablets=1 leaders={'yb3': 1}
+    ledger_entries  tablets=1 leaders={'yb3': 1}
+    files           tablets=1 leaders={'yb2': 1}
+    backup_jobs     tablets=1 leaders={'yb3': 1}
+    TOTAL leaders per tserver: {'yb2': 1, 'yb3': 4}
+    master leader: yb3
+[ 143.2s] probe stopped; waiting 20 s for requests still in flight on the server
+
+=== SUMMARY (client side, one request every 0.2 s, client timeout 5 s) ===
+{"phase": "0 baseline (3/3 up)", "seconds": 15.0, "requests": 45, "ok": 45, "failed": 0, "failure_kinds": {}, "median_ok_ms": 117.6, "max_ok_ms": 225.9, "longest_gap_without_success_s": 0.5}
+{"phase": "1 yb2 down (2/3 up)", "seconds": 30.4, "requests": 50, "ok": 48, "failed": 2, "failure_kinds": {"ERR:TimeoutError": 2}, "median_ok_ms": 114.9, "max_ok_ms": 4855.9, "longest_gap_without_success_s": 15.5}
+{"phase": "2 yb2 back (3/3 up)", "seconds": 17.6, "requests": 52, "ok": 52, "failed": 0, "failure_kinds": {}, "median_ok_ms": 111.9, "max_ok_ms": 617.4, "longest_gap_without_success_s": 0.8}
+{"phase": "3 yb2+yb3 down (1/3 up)", "seconds": 30.4, "requests": 11, "ok": 1, "failed": 10, "failure_kinds": {"ERR:TimeoutError": 5, "500": 5}, "median_ok_ms": 120.2, "max_ok_ms": 120.2, "longest_gap_without_success_s": 30.2}
+{"phase": "4 yb2+yb3 back (3/3 up)", "seconds": 36.3, "requests": 100, "ok": 81, "failed": 19, "failure_kinds": {"500": 18, "ERR:TimeoutError": 1}, "median_ok_ms": 109.5, "max_ok_ms": 2124.3, "longest_gap_without_success_s": 6.0}
+client saw 238 successful transfers out of 307 requests
+
+=== RETRY OF UNCERTAIN REQUESTS WITH THE SAME Idempotency-Key ===
+    first attempt 500                    -> retry 201:   61  had NOT committed, created now
+    first attempt ERR:TimeoutError       -> retry 200:    3  had ALREADY committed on the server
+    first attempt ERR:TimeoutError       -> retry 201:    5  had NOT committed, created now
+
+=== RAFT LEADER ELECTIONS FROM SERVER LOGS ===
+116 leader elections during the experiment (t = seconds since start):
+    t=  19.4s  yb1 tserver tablet 04336694… term  18  (+2.9s after kill yb2)
+    t=  19.4s  yb1 tserver tablet 04336694… term  18  (+2.9s after kill yb2)
+    t=  19.4s  yb3 tserver tablet a1859c41… term  15  (+2.9s after kill yb2)
+    t=  19.5s  yb3 tserver tablet 36995194… term  16  (+3.0s after kill yb2)
+    t=  19.5s  yb1 tserver tablet 5c119e7f… term   9  (+3.0s after kill yb2)
+    t=  19.5s  yb1 tserver tablet 5c119e7f… term   9  (+3.0s after kill yb2)
+    t=  19.5s  yb3 tserver tablet 200fee91… term  20  (+3.0s after kill yb2)
+    t=  19.6s  yb1 tserver tablet 97203e79… term  15  (+3.1s after kill yb2)
+    t=  19.6s  yb1 tserver tablet 97203e79… term  15  (+3.1s after kill yb2)
+    t=  19.6s  yb3 tserver tablet 18165ffa… term  17  (+3.1s after kill yb2)
+    t=  19.6s  yb1 tserver tablet 75abd839… term   9  (+3.1s after kill yb2)
+    t=  19.6s  yb1 tserver tablet 75abd839… term   9  (+3.1s after kill yb2)
+    t=  19.7s  yb3 tserver tablet 4f545d63… term  10  (+3.1s after kill yb2)
+    t=  19.7s  yb3 tserver tablet 5452b41d… term  14  (+3.2s after kill yb2)
+    t=  20.1s  yb1 tserver tablet 18165ffa… term  18  (+3.5s after kill yb2)
+    t=  20.1s  yb1 tserver tablet 18165ffa… term  18  (+3.5s after kill yb2)
+    t=  22.5s  yb3 tserver tablet 9f265c10… term  20  (+6.0s after kill yb2)
+    t=  22.6s  yb3 tserver tablet d88f3054… term  14  (+6.1s after kill yb2)
+    t=  22.7s  yb3 tserver tablet 2fb6ee7b… term  16  (+6.2s after kill yb2)
+    t=  23.1s  yb1 tserver tablet 2fb6ee7b… term  17  (+6.5s after kill yb2)
+    t=  23.1s  yb1 tserver tablet 2fb6ee7b… term  17  (+6.5s after kill yb2)
+    t=  50.4s  yb2 tserver tablet 2d18768f… term  17  (+1.0s after start yb2)
+    t=  50.5s  yb2 tserver tablet 2d9e10b1… term  16  (+1.1s after start yb2)
+    t=  51.1s  yb2 tserver tablet 36995194… term  17  (+1.8s after start yb2)
+    t=  51.1s  yb2 tserver tablet 5c119e7f… term  10  (+1.8s after start yb2)
+    t=  51.1s  yb2 tserver tablet 75abd839… term  10  (+1.8s after start yb2)
+    t=  51.1s  yb2 tserver tablet 04336694… term  19  (+1.8s after start yb2)
+    t=  51.1s  yb2 tserver tablet 1b4246ed… term  15  (+1.8s after start yb2)
+    t=  51.1s  yb2 tserver tablet 18165ffa… term  19  (+1.8s after start yb2)
+    t=  51.1s  yb2 tserver tablet 200fee91… term  21  (+1.8s after start yb2)
+    t=  53.1s  yb2 tserver tablet 2fb6ee7b… term  18  (+3.8s after start yb2)
+    t=  53.1s  yb2 tserver tablet 9f265c10… term  21  (+3.8s after start yb2)
+    t=  53.1s  yb2 tserver tablet a1859c41… term  16  (+3.8s after start yb2)
+    t=  53.1s  yb2 tserver tablet 9bbb4ab7… term  15  (+3.8s after start yb2)
+    t= 108.5s  yb3 master  tablet 00000000… term  12  (+2.8s after start yb2+yb3)
+    t= 108.5s  yb3 master  tablet 00000000… term  12  (+2.8s after start yb2+yb3)
+    t= 108.7s  yb3 tserver tablet 3ee6809e… term  13  (+3.1s after start yb2+yb3)
+    t= 108.7s  yb3 tserver tablet 3ee6809e… term  13  (+3.1s after start yb2+yb3)
+    t= 108.7s  yb2 tserver tablet 75abd839… term  11  (+3.1s after start yb2+yb3)
+    t= 108.7s  yb2 tserver tablet 75abd839… term  11  (+3.1s after start yb2+yb3)
+    t= 108.7s  yb2 tserver tablet 78adce40… term  11  (+3.1s after start yb2+yb3)
+    t= 108.7s  yb2 tserver tablet 78adce40… term  11  (+3.1s after start yb2+yb3)
+    t= 108.7s  yb2 tserver tablet 36995194… term  18  (+3.1s after start yb2+yb3)
+    t= 108.7s  yb2 tserver tablet 36995194… term  18  (+3.1s after start yb2+yb3)
+    t= 108.7s  yb3 tserver tablet 1b4246ed… term  16  (+3.1s after start yb2+yb3)
+    t= 108.7s  yb3 tserver tablet 1b4246ed… term  16  (+3.1s after start yb2+yb3)
+    t= 108.7s  yb2 tserver tablet 5452b41d… term  15  (+3.1s after start yb2+yb3)
+    t= 108.7s  yb2 tserver tablet 5452b41d… term  15  (+3.1s after start yb2+yb3)
+    t= 108.8s  yb2 tserver tablet 824a3027… term  10  (+3.2s after start yb2+yb3)
+    t= 108.8s  yb2 tserver tablet 824a3027… term  10  (+3.2s after start yb2+yb3)
+    t= 108.8s  yb2 tserver tablet 2d18768f… term  18  (+3.2s after start yb2+yb3)
+    t= 108.8s  yb2 tserver tablet 2d18768f… term  18  (+3.2s after start yb2+yb3)
+    t= 108.8s  yb3 tserver tablet 9ab22ae2… term   8  (+3.2s after start yb2+yb3)
+    t= 108.8s  yb3 tserver tablet 9ab22ae2… term   8  (+3.2s after start yb2+yb3)
+    t= 108.8s  yb2 tserver tablet cadfaf2a… term   7  (+3.2s after start yb2+yb3)
+    t= 108.8s  yb2 tserver tablet cadfaf2a… term   7  (+3.2s after start yb2+yb3)
+    t= 108.8s  yb3 tserver tablet a4b21384… term  11  (+3.2s after start yb2+yb3)
+    t= 108.8s  yb3 tserver tablet a4b21384… term  11  (+3.2s after start yb2+yb3)
+    t= 108.8s  yb3 tserver tablet bcd238f0… term   8  (+3.2s after start yb2+yb3)
+    t= 108.8s  yb3 tserver tablet bcd238f0… term   8  (+3.2s after start yb2+yb3)
+    t= 108.8s  yb2 tserver tablet 4f545d63… term  11  (+3.2s after start yb2+yb3)
+    t= 108.8s  yb2 tserver tablet 4f545d63… term  11  (+3.2s after start yb2+yb3)
+    t= 108.9s  yb3 tserver tablet 18165ffa… term  20  (+3.2s after start yb2+yb3)
+    t= 108.9s  yb3 tserver tablet 18165ffa… term  20  (+3.2s after start yb2+yb3)
+    t= 108.9s  yb2 tserver tablet 04336694… term  20  (+3.2s after start yb2+yb3)
+    t= 108.9s  yb2 tserver tablet 04336694… term  20  (+3.2s after start yb2+yb3)
+    t= 108.9s  yb2 tserver tablet 7dd9b869… term  12  (+3.2s after start yb2+yb3)
+    t= 108.9s  yb2 tserver tablet 7dd9b869… term  12  (+3.2s after start yb2+yb3)
+    t= 108.9s  yb3 tserver tablet 5c119e7f… term  11  (+3.3s after start yb2+yb3)
+    t= 108.9s  yb3 tserver tablet 5c119e7f… term  11  (+3.3s after start yb2+yb3)
+    t= 109.0s  yb3 tserver tablet 9f265c10… term  22  (+3.4s after start yb2+yb3)
+    t= 109.0s  yb3 tserver tablet 9f265c10… term  22  (+3.4s after start yb2+yb3)
+    t= 109.0s  yb3 tserver tablet 7246cecd… term  10  (+3.4s after start yb2+yb3)
+    t= 109.0s  yb3 tserver tablet 7246cecd… term  10  (+3.4s after start yb2+yb3)
+    t= 109.0s  yb3 tserver tablet 13aa97e3… term  13  (+3.4s after start yb2+yb3)
+    t= 109.0s  yb3 tserver tablet 13aa97e3… term  13  (+3.4s after start yb2+yb3)
+    t= 109.2s  yb3 tserver tablet d88f3054… term  15  (+3.6s after start yb2+yb3)
+    t= 109.2s  yb3 tserver tablet d88f3054… term  15  (+3.6s after start yb2+yb3)
+    t= 110.1s  yb1 tserver tablet 2fb6ee7b… term  19  (+4.5s after start yb2+yb3)
+    t= 110.1s  yb1 tserver tablet 2fb6ee7b… term  19  (+4.5s after start yb2+yb3)
+    t= 111.1s  yb2 tserver tablet ebfc9fc5… term   8  (+5.5s after start yb2+yb3)
+    t= 111.1s  yb2 tserver tablet ebfc9fc5… term   8  (+5.5s after start yb2+yb3)
+    t= 111.2s  yb2 tserver tablet cf8f6f7a… term   8  (+5.6s after start yb2+yb3)
+    t= 111.2s  yb2 tserver tablet cf8f6f7a… term   8  (+5.6s after start yb2+yb3)
+    t= 111.3s  yb3 tserver tablet 0e284a8a… term  12  (+5.6s after start yb2+yb3)
+    t= 111.3s  yb3 tserver tablet 0e284a8a… term  12  (+5.6s after start yb2+yb3)
+    t= 111.3s  yb2 tserver tablet 2d9e10b1… term  17  (+5.6s after start yb2+yb3)
+    t= 111.3s  yb2 tserver tablet 2d9e10b1… term  17  (+5.6s after start yb2+yb3)
+    t= 111.3s  yb3 tserver tablet 2613673c… term  13  (+5.7s after start yb2+yb3)
+    t= 111.3s  yb3 tserver tablet 2613673c… term  13  (+5.7s after start yb2+yb3)
+    t= 111.4s  yb3 tserver tablet 7bdb8278… term  11  (+5.8s after start yb2+yb3)
+    t= 111.4s  yb3 tserver tablet 7bdb8278… term  11  (+5.8s after start yb2+yb3)
+    t= 111.4s  yb2 tserver tablet 9bbb4ab7… term  16  (+5.8s after start yb2+yb3)
+    t= 111.4s  yb2 tserver tablet 9bbb4ab7… term  16  (+5.8s after start yb2+yb3)
+    t= 111.5s  yb3 tserver tablet 820e8e47… term  15  (+5.9s after start yb2+yb3)
+    t= 111.5s  yb3 tserver tablet 820e8e47… term  15  (+5.9s after start yb2+yb3)
+    t= 111.5s  yb2 tserver tablet 5c3cc0f4… term  11  (+5.9s after start yb2+yb3)
+    t= 111.5s  yb2 tserver tablet 5c3cc0f4… term  11  (+5.9s after start yb2+yb3)
+    t= 111.6s  yb3 tserver tablet a1859c41… term  17  (+6.0s after start yb2+yb3)
+    t= 111.6s  yb3 tserver tablet a1859c41… term  17  (+6.0s after start yb2+yb3)
+    t= 111.7s  yb3 tserver tablet 97203e79… term  16  (+6.1s after start yb2+yb3)
+    t= 111.7s  yb3 tserver tablet 97203e79… term  16  (+6.1s after start yb2+yb3)
+    t= 111.9s  yb2 tserver tablet 336bb961… term  12  (+6.3s after start yb2+yb3)
+    t= 111.9s  yb2 tserver tablet 336bb961… term  12  (+6.3s after start yb2+yb3)
+    t= 112.0s  yb3 tserver tablet 200fee91… term  22  (+6.4s after start yb2+yb3)
+    t= 112.0s  yb3 tserver tablet 200fee91… term  22  (+6.4s after start yb2+yb3)
+    t= 112.0s  yb2 tserver tablet ef32c164… term  10  (+6.4s after start yb2+yb3)
+    t= 112.0s  yb2 tserver tablet ef32c164… term  10  (+6.4s after start yb2+yb3)
+    t= 112.1s  yb2 tserver tablet 37a5dd44… term  18  (+6.4s after start yb2+yb3)
+    t= 112.1s  yb2 tserver tablet 37a5dd44… term  18  (+6.4s after start yb2+yb3)
+    t= 112.2s  yb3 tserver tablet dad38717… term   9  (+6.5s after start yb2+yb3)
+    t= 112.2s  yb3 tserver tablet dad38717… term   9  (+6.5s after start yb2+yb3)
+    t= 112.2s  yb2 tserver tablet 8d4d0396… term   9  (+6.5s after start yb2+yb3)
+    t= 112.2s  yb2 tserver tablet 8d4d0396… term   9  (+6.5s after start yb2+yb3)
+    t= 112.2s  yb3 tserver tablet 7d92b946… term  11  (+6.5s after start yb2+yb3)
+    t= 112.2s  yb3 tserver tablet 7d92b946… term  11  (+6.5s after start yb2+yb3)
+
+=== RECONCILIATION (database side) ===
+db_transfers | sender_balance | receiver_balance | pair_total_expect_100000 
+--------------+----------------+------------------+--------------------------
+          307 |       99693.00 |           307.00 |                100000.00
+(1 row)
+-- double-entry invariant over ALL transfers (expect 0 rows):
+transfer_id | entries | debits | credits | net 
+-------------+---------+--------+---------+-----
+(0 rows)
+-- negative balances (expect 0):
+negative_balances 
+-------------------
+                 0
+(1 row)
+-- receipts of probe transfers (workers catch up after the outage):
+status     | count 
+---------------+-------
+ RECEIPT_READY |   307
+(1 row)
+[ 183.5s] done

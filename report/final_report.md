@@ -196,7 +196,7 @@ Only the tablets whose leader was on the failed node need an election. In Run 1 
 
 | Phase | Nodes up | Raft (server logs) | Client (probe) |
 |---|---|---|---|
-| 0 baseline (15 s) | 3/3 | — | reference period (per-request results in the log) |
+| 0 baseline (15 s) | 3/3 | — | 45/45 ok, median 117.6 ms, longest gap 0.5 s |
 | 1 kill yb2 (30 s) | 2/3 | new tablet leaders **+2.9 … +3.5 s** after the kill (slowest +6.5 s) | 48/50 ok, 2 timeouts, max ok 4856 ms, longest gap without success **15.5 s** |
 | 2 start yb2 (18 s) | 3/3 | YSQL on yb2 answers **2.6 s** after start; yb2 takes back leaderships +1.0 … +3.8 s | 52/52 ok |
 | 3 kill yb2 + yb3 (30 s) | 1/3 | no majority: `yb-admin` "Could not locate the leader master"; no tablet can elect a leader | 1/11 ok, 5 timeouts, 5 × 500 |
@@ -236,6 +236,10 @@ Run 1 used the order kill yb2 → kill yb3 → start yb2 → start yb3. Measured
 * Reconciliation passed: pair total 100 000.00, 0 invariant violations, 0 negative balances, 232/232 receipts ready.
 
 Run 2 restores the nodes in a symmetric way (start yb2 while yb1 and yb3 are up, then start yb2 + yb3 together). This measures single-node recovery and quorum recovery separately.
+
+### Live-demo runs (2026-12-14, `scripts/demo_live.sh`)
+
+The guided demo kills whichever of yb2/yb3 leads more tablets, sends six 1.00 transfers (client timeout 10 s), restarts the node and retries every non-201 request with its original key. In the second run yb2 led 4 of 5 tablets. The first three requests timed out on the client after 10 s, the fourth succeeded after 4 s, and **all three retries returned 200**: those transfers had committed although the client never saw the answer. The balances (969.00 / 131.00) show exactly six transfers. In the earlier run one request timed out and its retry also returned 200. Both runs ended with identical redeploy snapshots and 0 reconciliation violations (`evidence/final/b10_live_demo_rehearsal.log`, `b10_live_demo_run2.log`).
 
 ### Interpretation
 
@@ -354,3 +358,4 @@ I used Claude (Anthropic) as an assistant during the final phase. It reviewed th
 | B7 reconciliation, tests | `evidence/final/b7_pytest_v2.log`, reconciliation sections of the B6 logs |
 | B8 redeploy | `evidence/final/b8_redeploy_run2.log` |
 | B9 load | `evidence/final/b9_load_run2.log` (earlier run: `b9_load_test.log`) |
+| Live demo | `scripts/demo_live.sh`; runs: `evidence/final/b10_live_demo_rehearsal.log`, `b10_live_demo_run2.log` |
